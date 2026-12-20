@@ -1,0 +1,121 @@
+name: Build All
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  backend-tests:
+    name: Backend tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - name: Install backend dependencies
+        working-directory: backend
+        run: npm ci --no-audit --no-fund
+      - name: Run backend tests
+        working-directory: backend
+        run: npm test
+
+  admin-web-build:
+    name: Admin web dashboard build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: admin-web/package-lock.json
+      - name: Install web dependencies
+        working-directory: admin-web
+        run: npm ci --no-audit --no-fund
+      - name: Typecheck and build static dashboard
+        working-directory: admin-web
+        run: npm run typecheck && npm run build
+      - name: Upload web dashboard build
+        uses: actions/upload-artifact@v4
+        with:
+          name: family-monitor-admin-web
+          path: admin-web/out
+          if-no-files-found: error
+          retention-days: 14
+
+  companion-apk:
+    name: Companion Android APK (debug)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - uses: android-actions/setup-android@v3
+      - name: Make wrapper executable
+        run: chmod +x companion-android/gradlew
+      - name: Lint, unit tests and debug APK
+        working-directory: companion-android
+        run: ./gradlew lintDebug testDebugUnitTest assembleDebug --stacktrace --console=plain
+      - name: Verify and stage APK
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          cp companion-android/app/build/outputs/apk/debug/app-debug.apk artifacts/family-monitor-companion-debug.apk
+          test -s artifacts/family-monitor-companion-debug.apk
+          unzip -tqq artifacts/family-monitor-companion-debug.apk
+          sha256sum artifacts/family-monitor-companion-debug.apk > artifacts/SHA256SUMS-companion.txt
+          cat artifacts/SHA256SUMS-companion.txt
+      - name: Upload companion debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: family-monitor-companion-debug-apk
+          path: |
+            artifacts/family-monitor-companion-debug.apk
+            artifacts/SHA256SUMS-companion.txt
+          if-no-files-found: error
+          retention-days: 14
+
+  admin-android-apk:
+    name: Admin Android APK (debug)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - uses: android-actions/setup-android@v3
+      - name: Make wrapper executable
+        run: chmod +x admin-android/gradlew
+      - name: Lint, unit tests and debug APK
+        working-directory: admin-android
+        run: ./gradlew lintDebug testDebugUnitTest assembleDebug --stacktrace --console=plain
+      - name: Verify and stage APK
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          cp admin-android/app/build/outputs/apk/debug/app-debug.apk artifacts/family-monitor-admin-debug.apk
+          test -s artifacts/family-monitor-admin-debug.apk
+          unzip -tqq artifacts/family-monitor-admin-debug.apk
+          sha256sum artifacts/family-monitor-admin-debug.apk > artifacts/SHA256SUMS-admin.txt
+          cat artifacts/SHA256SUMS-admin.txt
+      - name: Upload admin debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: family-monitor-admin-debug-apk
+          path: |
+            artifacts/family-monitor-admin-debug.apk
+            artifacts/SHA256SUMS-admin.txt
+          if-no-files-found: error
+          retention-days: 14

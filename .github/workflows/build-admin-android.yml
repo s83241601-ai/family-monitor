@@ -1,0 +1,116 @@
+name: Build Admin Android APK
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'admin-android/**'
+      - '.github/workflows/build-admin-android.yml'
+    tags:
+      - 'v*'
+  pull_request:
+    paths:
+      - 'admin-android/**'
+      - '.github/workflows/build-admin-android.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  admin-android:
+    name: Admin Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Make Gradle wrapper executable
+        run: chmod +x admin-android/gradlew
+
+      - name: Resolve dependencies
+        working-directory: admin-android
+        run: ./gradlew dependencies --configuration debugRuntimeClasspath --console=plain
+
+      - name: Lint, unit tests and debug APK
+        working-directory: admin-android
+        run: ./gradlew lintDebug testDebugUnitTest assembleDebug --stacktrace --console=plain
+
+      - name: Prepare release signing (optional)
+        id: signing
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          if [ -n "$KEYSTORE_BASE64" ] && [ -n "$KEYSTORE_PASSWORD" ] && [ -n "$KEY_ALIAS" ] && [ -n "$KEY_PASSWORD" ]; then
+            printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/release.keystore"
+            echo "RELEASE_KEYSTORE_PATH=$RUNNER_TEMP/release.keystore" >> "$GITHUB_ENV"
+            echo "enabled=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "enabled=false" >> "$GITHUB_OUTPUT"
+            echo "::warning title=Release signing skipped::Add ANDROID_KEYSTORE_BASE64, ANDROID_KEYSTORE_PASSWORD, ANDROID_KEY_ALIAS and ANDROID_KEY_PASSWORD to repository secrets to build a signed release APK. Only the debug APK is produced."
+          fi
+
+      - name: Build signed release APK
+        if: steps.signing.outputs.enabled == 'true'
+        working-directory: admin-android
+        env:
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: ./gradlew assembleRelease --stacktrace --console=plain
+
+      - name: Collect and verify APK artifacts
+        run: |
+          set -euo pipefail
+          mkdir -p artifacts
+          cp admin-android/app/build/outputs/apk/debug/app-debug.apk artifacts/family-monitor-admin-debug.apk
+          if [ -f admin-android/app/build/outputs/apk/release/app-release.apk ]; then
+            cp admin-android/app/build/outputs/apk/release/app-release.apk artifacts/family-monitor-admin-release.apk
+          fi
+          SDK="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          AAPT="$(find "$SDK/build-tools" -name aapt 2>/dev/null | sort -V | tail -1 || true)"
+          for apk in artifacts/*.apk; do
+            test -s "$apk"
+            unzip -tqq "$apk"
+            if [ -n "$AAPT" ]; then
+              "$AAPT" dump badging "$apk" | grep -q "package: name='app.familymonitor.admin"
+            fi
+            ls -lh "$apk"
+          done
+          sha256sum artifacts/*.apk > artifacts/SHA256SUMS-admin.txt
+          cat artifacts/SHA256SUMS-admin.txt
+
+      - name: Upload APK artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: family-monitor-admin-apks
+          path: |
+            artifacts/family-monitor-admin-debug.apk
+            artifacts/family-monitor-admin-release.apk
+            artifacts/SHA256SUMS-admin.txt
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Attach APKs to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: Family Monitor ${{ github.ref_name }}
+          generate_release_notes: true
+          files: |
+            artifacts/family-monitor-admin-debug.apk
+            artifacts/SHA256SUMS-admin.txt
+          fail_on_unmatched_files: true
