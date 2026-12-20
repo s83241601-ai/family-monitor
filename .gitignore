@@ -1,0 +1,30 @@
+# Dependencies and build output
+node_modules/
+.gradle/
+**/build/
+**/.next/
+admin-web/out/
+admin-web/.next/
+*.iml
+.idea/
+local.properties
+*.tsbuildinfo
+
+# Backend runtime data
+backend/data/
+*.sqlite
+*.sqlite-shm
+*.sqlite-wal
+.env
+*.log
+
+# Signing material: never commit keys or passwords
+*.jks
+*.keystore
+key.properties
+*.p12
+
+# Local build downloads and artifacts
+artifacts/*.apk
+artifacts/*.aab
+!artifacts/.gitkeep

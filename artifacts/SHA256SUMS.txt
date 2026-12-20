@@ -1,0 +1,18 @@
+== artifacts/family-monitor-companion-debug.apk ==
+-rw-r--r-- 1 fb47cafb4bc0ee9548c03834d9 freebuff 11M Dec 20 20:07 artifacts/family-monitor-companion-debug.apk
+package: name='app.familymonitor.companion.debug' versionCode='1' versionName='1.0.0-debug' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'
+sdkVersion:'26'
+targetSdkVersion:'35'
+launchable-activity: name='app.familymonitor.companion.MainActivity'  label='' icon=''
+Verifies
+Verified using v2 scheme (APK Signature Scheme v2): true
+== artifacts/family-monitor-admin-debug.apk ==
+-rw-r--r-- 1 fb47cafb4bc0ee9548c03834d9 freebuff 11M Dec 20 20:07 artifacts/family-monitor-admin-debug.apk
+package: name='app.familymonitor.admin.debug' versionCode='1' versionName='1.0.0-debug' platformBuildVersionName='15' platformBuildVersionCode='35' compileSdkVersion='35' compileSdkVersionCodename='15'
+sdkVersion:'26'
+targetSdkVersion:'35'
+launchable-activity: name='app.familymonitor.admin.MainActivity'  label='' icon=''
+Verifies
+Verified using v2 scheme (APK Signature Scheme v2): true
+fc554de9cd5fb0597a7fc055cc853d501597feae8f71be27443005df86e974db  artifacts/family-monitor-admin-debug.apk
+15581bca7de8bb93709913cf34eacaf6b42ce79fbcfdd29e144d53d20feb97c9  artifacts/family-monitor-companion-debug.apk
