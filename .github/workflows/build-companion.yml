@@ -43,10 +43,6 @@ jobs:
       - name: Make Gradle wrapper executable
         run: chmod +x companion-android/gradlew
 
-      - name: Resolve dependencies
-        working-directory: companion-android
-        run: ./gradlew dependencies --configuration debugRuntimeClasspath --console=plain
-
       - name: Lint, unit tests and debug APK
         working-directory: companion-android
         run: ./gradlew lintDebug testDebugUnitTest assembleDebug --stacktrace --console=plain

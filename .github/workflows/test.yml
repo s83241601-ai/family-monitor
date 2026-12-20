@@ -64,9 +64,9 @@ jobs:
           echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
       - name: Make wrapper executable
         run: chmod +x companion-android/gradlew
-      - name: Lint and unit tests
+      - name: Lint, unit tests and debug APK
         working-directory: companion-android
-        run: ./gradlew lintDebug testDebugUnitTest --stacktrace --console=plain
+        run: ./gradlew lintDebug testDebugUnitTest assembleDebug --stacktrace --console=plain
 
   admin-android-tests:
     name: Admin Android lint and unit tests
@@ -85,6 +85,6 @@ jobs:
           echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
       - name: Make wrapper executable
         run: chmod +x admin-android/gradlew
-      - name: Lint and unit tests
+      - name: Lint, unit tests and debug APK
         working-directory: admin-android
-        run: ./gradlew lintDebug testDebugUnitTest --stacktrace --console=plain
+        run: ./gradlew lintDebug testDebugUnitTest assembleDebug --stacktrace --console=plain
