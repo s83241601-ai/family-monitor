@@ -13,11 +13,15 @@ jobs:
       - name: Check out repository
         uses: actions/checkout@v4
 
-      - name: Download and extract source archive
+      - name: Download and verify source archive
         run: |
           set -euo pipefail
-          curl -fsSL --retry 3 --max-time 120 "https://tmpfiles.org/dl/wwAfhH06dmlY/family-monitor-source.tar.gz" -o /tmp/source.tar.gz
-          echo "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  /tmp/source.tar.gz" >/dev/null
+          curl -fsSL --retry 3 --max-time 120 "https://tmpfiles.org/dl/1797799942.72675a82486ec097/wwAfhH06dmlY/family-monitor-source.tar.gz" -o /tmp/source.tar.gz
+          echo "8d353f8c03cf079788c8f31f28ec44afd761e23d0b1bcdaeb5fbdbfb25bcd70d  /tmp/source.tar.gz" | sha256sum -c -
+
+      - name: Extract source
+        run: |
+          set -euo pipefail
           tar -xzf /tmp/source.tar.gz -C .
           rm -f .github/workflows/bootstrap-import.yml
 
