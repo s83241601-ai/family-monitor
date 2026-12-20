@@ -16,14 +16,13 @@ jobs:
       - name: Download and verify source archive
         run: |
           set -euo pipefail
-          curl -fsSL --retry 3 --max-time 120 "https://tmpfiles.org/dl/1797799942.72675a82486ec097/wwAfhH06dmlY/family-monitor-source.tar.gz" -o /tmp/source.tar.gz
-          echo "8d353f8c03cf079788c8f31f28ec44afd761e23d0b1bcdaeb5fbdbfb25bcd70d  /tmp/source.tar.gz" | sha256sum -c -
+          curl -fsSL --retry 3 --max-time 120 "https://tmpfiles.org/dl/1797800228.a02f3b3f99579627/w4ARhv0ttqyP/fm-source-no-workflows.tar.gz" -o /tmp/source.tar.gz
+          echo "1d93fe80a61d909f38490a606f42031d57aae4e3c108c4c7daa4822c4dc5a875  /tmp/source.tar.gz" | sha256sum -c -
 
       - name: Extract source
         run: |
           set -euo pipefail
           tar -xzf /tmp/source.tar.gz -C .
-          rm -f .github/workflows/bootstrap-import.yml
 
       - name: Commit and push source
         run: |
